@@ -31,10 +31,14 @@ button[aria-pressed=true],.b{background:var(--sign);border-color:var(--sign);col
 /* cada piso lleva el toldo de una tiendecita */
 article{--t:var(--aw);background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:0 18px 18px;display:flex;flex-direction:column;overflow:hidden}
 article:nth-child(4n+2){--t:var(--s1)}article:nth-child(4n+3){--t:#ffc56e}article:nth-child(4n){--t:var(--s2)}
-article::before{content:"";flex:none;height:30px;margin:0 -18px 14px;background:linear-gradient(90deg,var(--t) 50%,var(--cream) 0) 0 0/44px 100% round;-webkit-mask:linear-gradient(#000 0 0) 0 0/100% 19px no-repeat,radial-gradient(circle 11px at 25% 0,#000 97%,#0000),radial-gradient(circle 11px at 75% 0,#000 97%,#0000);-webkit-mask-size:100% 19px,44px 11px,44px 11px;-webkit-mask-position:0 0,0 19px,0 19px;-webkit-mask-repeat:no-repeat,round no-repeat,round no-repeat;mask:linear-gradient(#000 0 0),radial-gradient(circle 11px at 25% 0,#000 97%,#0000),radial-gradient(circle 11px at 75% 0,#000 97%,#0000);mask-size:100% 19px,44px 11px,44px 11px;mask-position:0 0,0 19px,0 19px;mask-repeat:no-repeat,round no-repeat,round no-repeat}
+article::before{content:"";flex:none;height:30px;margin:0 -18px 14px;background:linear-gradient(90deg,var(--t) 50%,var(--cream) 0) 0 0/44px 100% round;-webkit-mask:linear-gradient(#000 0 0) 0 0/100% 20px no-repeat,radial-gradient(circle 11px at 25% 0,#000 97%,#0000),radial-gradient(circle 11px at 75% 0,#000 97%,#0000);-webkit-mask-size:100% 20px,44px 11px,44px 11px;-webkit-mask-position:0 0,0 19px,0 19px;-webkit-mask-repeat:no-repeat,round no-repeat,round no-repeat;mask:linear-gradient(#000 0 0),radial-gradient(circle 11px at 25% 0,#000 97%,#0000),radial-gradient(circle 11px at 75% 0,#000 97%,#0000);mask-size:100% 20px,44px 11px,44px 11px;mask-position:0 0,0 19px,0 19px;mask-repeat:no-repeat,round no-repeat,round no-repeat}
 .top{display:flex;justify-content:space-between;gap:12px;align-items:center}
 .top b{font-size:33px;line-height:1.1;white-space:nowrap}
-.t{font-size:14px;font-weight:700;color:var(--hot)}.t::before{content:"♥ ";content:"♥ "/""}
+.t{font-size:14px;font-weight:700;color:var(--hot)}.t::before{content:"✦ ";content:"✦ "/""}.t.x{color:var(--soft)}.t.x::before{content:none}
+.top b{margin-right:auto}
+button.fav,button.fav[aria-pressed=true]{flex:none;width:44px;height:44px;padding:9px;margin:-4px -8px -4px -4px;border-radius:50%;background:none;border-color:transparent}
+.fav svg{display:block;width:100%;height:100%;fill:none;stroke:var(--hot);stroke-width:1.8;stroke-linejoin:round}.fav[aria-pressed=true] svg{fill:var(--aw);stroke:var(--aw)}
+@media(prefers-reduced-motion:no-preference){.fav svg{transition:transform .15s}.fav:active svg{transform:scale(1.25)}}
 .m{color:var(--soft);font-size:14px}
 h2{font-size:20px;line-height:1.25;margin:10px 0 2px}
 dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin:14px 0}
@@ -68,17 +72,17 @@ footer p{max-width:62ch;margin:0 auto}.bon{font-size:24px;color:var(--ink);paddi
 <div class="tools"><label>Ordenar por<select id="ord"><option value="orden">Mejor encaje</option><option value="total">Precio más bajo</option><option value="min">Trayecto más corto</option></select></label>
 <label>Precio máximo<select id="max"><option value="9999">Cualquiera</option><option value="800">800 €</option><option value="900">900 €</option><option value="950">950 €</option></select></label></div>
 <div id="list"></div><p id="msg" role="status">Cargando anuncios…</p></main>
-<footer class="w"><svg class="nap" viewBox="0 0 250 90" aria-hidden="true" focusable="false"><ellipse cx="86" cy="80" rx="78" ry="7" class="shade"/><path class="cat" d="M40 78C30 50 62 32 98 34c40 3 58 28 44 44z"/><path class="tail" d="M134 70q-34 14-70 4"/><path class="cat face" d="M22 44l-2-18 14 9q9-2 17 0l14-9-1 19c4 19-6 30-22 30S17 63 22 44z"/><path class="ear" d="M25 40l0-8 7 5zM60 40l0-8-7 5z"/><path class="mouth" d="M30 54q4 4 8 0M48 54q4 4 8 0M39 61q2 3 4 0 2 3 4 0"/><circle cx="29" cy="61" r="3.500" class="blush"/><circle cx="57" cy="61" r="3.500" class="blush"/><g class="zz"><path d="M96 12h8l-8 9h8M114 0h6l-6 7h6"/></g><path class="cr" d="M172 78c-9-6-5-34 18-42s46 8 48 30c1 11-7 14-12 8-4-10-10-15-19-15-10 0-15 7-18 14-3 8-11 9-17 5z"/><path class="crl" d="M184 41q6 10 1 34M200 35q4 10 1 24M216 39q0 10-5 20M230 51q-6 6-11 14"/></svg><p class="bon">Bonne chance!</p><p>Los trayectos son estimaciones: compruébalos en un mapa antes de visitar. No pagues nada antes de ver el piso y firmar el contrato. Lo que marcas como contactado o descartado se guarda solo en este dispositivo.</p></footer>
+<footer class="w"><svg class="nap" viewBox="0 0 250 90" aria-hidden="true" focusable="false"><ellipse cx="86" cy="80" rx="78" ry="7" class="shade"/><path class="cat" d="M40 78C30 50 62 32 98 34c40 3 58 28 44 44z"/><path class="tail" d="M134 70q-34 14-70 4"/><path class="cat face" d="M22 44l-2-18 14 9q9-2 17 0l14-9-1 19c4 19-6 30-22 30S17 63 22 44z"/><path class="ear" d="M25 40l0-8 7 5zM60 40l0-8-7 5z"/><path class="mouth" d="M30 54q4 4 8 0M48 54q4 4 8 0M39 61q2 3 4 0 2 3 4 0"/><circle cx="29" cy="61" r="3.500" class="blush"/><circle cx="57" cy="61" r="3.500" class="blush"/><g class="zz"><path d="M96 12h8l-8 9h8M114 0h6l-6 7h6"/></g><path class="cr" d="M172 78c-9-6-5-34 18-42s46 8 48 30c1 11-7 14-12 8-4-10-10-15-19-15-10 0-15 7-18 14-3 8-11 9-17 5z"/><path class="crl" d="M184 41q6 10 1 34M200 35q4 10 1 24M216 39q0 10-5 20M230 51q-6 6-11 14"/></svg><p class="bon">Bonne chance!</p><p>Los trayectos son estimaciones: compruébalos en un mapa antes de visitar. No pagues nada antes de ver el piso y firmar el contrato. Tus favoritos y lo que marcas como contactado o descartado se guardan solo en este dispositivo.</p></footer>
 <script>
 {
 const $=i=>document.getElementById(i);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-const F=[['encaja','Encajan'],['duda','Con dudas'],['nuevo','Nuevos'],['contactado','Contactados'],['descartado','Descartados'],['caido','Ya no están']];
-let f='encaja',P=[],M=get('marcas',{}),msg='Cargando anuncios…';
+const F=[['encaja','Encajan'],['favorito','Favoritos'],['duda','Con dudas'],['nuevo','Nuevos'],['contactado','Contactados'],['descartado','Descartados'],['caido','Ya no están']];
+let f='encaja',P=[],M=get('marcas',{}),V=get('favoritos',{}),msg='Cargando anuncios…';
 $('ord').value=get('ord','orden');$('max').value=get('max','9999');
 const recent=p=>Date.now()-new Date((p.visto_primero||'')+'T00:00')<2*864e5;
-const inF=(p,k)=>{const m=M[p.id],gone=p.estado==='caido';if(k==='caido')return gone;if(gone)return false;if(k==='contactado'||k==='descartado')return m===k;if(m==='descartado')return false;return k==='nuevo'?recent(p):p.nivel===k};
+const inF=(p,k)=>{const m=M[p.id],gone=p.estado==='caido';if(k==='favorito')return p.id in V;if(k==='caido')return gone;if(gone)return false;if(k==='contactado'||k==='descartado')return m===k;if(m==='descartado')return false;return k==='nuevo'?recent(p):p.nivel===k};
 const cheap=p=>p.total==null||p.total<=+$('max').value;
 const val={orden:p=>p.orden??99,total:p=>p.total??9999,min:p=>+(/\d+/.exec(p.trayecto||'')||[999])[0]};
 const dia=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?s.split('-').reverse().join('/'):'—';
@@ -86,7 +90,9 @@ function draw(){
  $('nav').replaceChildren(...F.map(([k,n])=>{const b=el('button','',n+' ('+P.filter(p=>inF(p,k)&&cheap(p)).length+')');b.id='f-'+k;b.setAttribute('aria-pressed',k===f);b.onclick=()=>{const x=$('nav').scrollLeft;f=k;draw();$('nav').scrollLeft=x;$('f-'+k).focus()};return b}));
  const v=val[$('ord').value]||val.orden,L=P.filter(p=>inF(p,f)&&cheap(p)).sort((a,b)=>v(a)-v(b)||val.orden(a)-val.orden(b));
  $('list').replaceChildren(...L.map(p=>{
-  const a=el('article'),t=el('div','top');t.append(el('b','',p.total!=null?p.total+' €':'—'));if(recent(p))t.append(el('span','t','Nuevo'));
+  const a=el('article'),t=el('div','top');t.append(el('b','',p.total!=null?p.total+' €':'—'));if(p.estado==='caido')t.append(el('span','t x','Ya no está'));else if(recent(p))t.append(el('span','t','Nuevo'));
+  const h=el('button','fav');h.id='v-'+p.id;h.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500C5 15.500 2.500 12 2.500 8.300 2.500 5.300 4.800 3.500 7.300 3.500c2 0 3.700 1.100 4.700 3 1-1.900 2.700-3 4.700-3 2.500 0 4.800 1.800 4.800 4.800 0 3.700-2.500 7.200-9.500 12.200z"/></svg>';h.setAttribute('aria-label','Favorito: '+(p.titulo||'Anuncio'));h.setAttribute('aria-pressed',p.id in V);
+  h.onclick=()=>{if(p.id in V)delete V[p.id];else V[p.id]=p;put('favoritos',V);draw();const n=$('v-'+p.id)||$('f-favorito');n.focus({preventScroll:true})};t.append(h);
   a.append(t,el('div','m',p.gastos||'al mes'),el('h2','',p.titulo||'Anuncio'),el('div','m',[p.zona,p.fuente].filter(Boolean).join(' · ')));
   const d=el('dl');[['Trayecto estimado',p.trayecto],['Libre',p.disponible],['Personas',p.personas],['Lavadora',p.lavadora],['Cama',p.cama],['Salón',p.salon],['Contrato',p.contrato],['Fianza y entrada',p.fianza]].forEach(([k,x])=>{if(x){const g=el('div');g.append(el('dt','',k),el('dd','',x));d.append(g)}});a.append(d);
   if(p.notas){const n=el('p','d');n.append(el('b','','A comprobar: '),p.notas);a.append(n)}
@@ -95,12 +101,12 @@ function draw(){
   if(/^https:\/\//.test(p.url||'')){const l=el('a','b','Ver anuncio');l.href=p.url;l.target='_blank';l.rel='noopener noreferrer';s.append(l)}
   [['contactado','Contactado'],['descartado','Descartar']].forEach(([k,n])=>{const b=el('button','',n);b.setAttribute('aria-pressed',M[p.id]===k);b.onclick=()=>{if(M[p.id]===k)delete M[p.id];else M[p.id]=k;put('marcas',M);draw()};s.append(b)});
   a.append(s);return a}));
- $('msg').textContent=msg||(L.length?'':'No hay anuncios en este apartado.');
+ $('msg').textContent=msg||(L.length?'':f==='favorito'&&!Object.keys(V).length?'Aún no has guardado ninguno. Toca el corazón de un piso y lo tendrás aquí.':'No hay anuncios en este apartado.');
 }
 for(const i of['ord','max'])$(i).onchange=()=>{put(i,$(i).value);draw()};
 // Los anuncios salen de la rama que actualiza la tarea; si falla, de la copia publicada con la web.
 async function datos(){for(const u of ['https://raw.githubusercontent.com/iTzPauG/pisos-paris/claude/datos/data.json','data.json'])try{const r=await fetch(u+'?'+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)continue;const d=await r.json();const p=(d.pisos||[]).filter(x=>x.id&&/^https:\/\//.test(x.url));if(p.length)return{...d,pisos:p}}catch{}throw 0}
-async function load(){try{const d=await datos();P=d.pisos;msg='';$('run').textContent='Última revisión: '+(d.fecha||'—')+'. '+(d.resumen||'')}catch{if(!P.length)msg='No se han podido cargar los anuncios. Comprueba la conexión y vuelve a abrir la página.'}draw()}
+async function load(){try{const d=await datos();P=d.pisos;for(const p of P)if(p.id in V)V[p.id]=p;put('favoritos',V);P=P.concat(Object.values(V).filter(v=>!P.some(p=>p.id===v.id)).map(v=>({...v,estado:'caido'})));msg='';$('run').textContent='Última revisión: '+(d.fecha||'—')+'. '+(d.resumen||'')}catch{if(!P.length)msg='No se han podido cargar los anuncios. Comprueba la conexión y vuelve a abrir la página.'}draw()}
 draw();load();document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }
 </script></body></html>
