@@ -1,4 +1,7 @@
-// Recibe un enlace desde la web y activa la rutina que añade el piso.
+// /api/anadir: recibe un enlace y activa la rutina que añade el piso.
+// /api/notas: notas compartidas. Solo se leen y se escriben con la clave.
+import { DurableObject } from 'cloudflare:workers';
+
 const MAX_DIA = 15;
 const json = (o, status = 200) => Response.json(o, { status, headers: { 'cache-control': 'no-store' } });
 const sha = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
@@ -14,17 +17,69 @@ export function limpiar(texto) {
   return u.href.length <= 500 ? u.href : null;
 }
 
-async function anadir(req, env) {
-  if (req.headers.get('origin') !== new URL(req.url).origin) return json({ error: 'Petición no permitida.' }, 403);
-  if (!env.CLAVE || !env.RUTINA_TOKEN) return json({ error: 'Esta función todavía no está activada.' }, 503);
-  const { success } = await env.LIMITE.limit({ key: req.headers.get('cf-connecting-ip') || 'local' });
-  if (!success) return json({ error: 'Demasiados intentos. Espera un minuto.' }, 429);
+// Comprueba origen, límite de intentos y clave. Devuelve { d } o { fallo }.
+async function entrar(req, env, limite, max) {
+  if (req.headers.get('origin') !== new URL(req.url).origin) return { fallo: json({ error: 'Petición no permitida.' }, 403) };
+  if (!env.CLAVE) return { fallo: json({ error: 'Esta función todavía no está activada.' }, 503) };
+  const { success } = await limite.limit({ key: req.headers.get('cf-connecting-ip') || 'local' });
+  if (!success) return { fallo: json({ error: 'Demasiados intentos. Espera un minuto.' }, 429) };
   const raw = await req.text();
-  if (raw.length > 40000) return json({ error: 'El texto es demasiado largo.' }, 413);
+  if (raw.length > max) return { fallo: json({ error: 'El texto es demasiado largo.' }, 413) };
   let d;
-  try { d = JSON.parse(raw); } catch { return json({ error: 'Petición no válida.' }, 400); }
+  try { d = JSON.parse(raw); } catch { return { fallo: json({ error: 'Petición no válida.' }, 400) }; }
   const [a, b] = await Promise.all([sha(String(d?.clave ?? '')), sha(env.CLAVE)]);
-  if (!crypto.subtle.timingSafeEqual(a, b)) return json({ error: 'La clave no es correcta.', campo: 'clave' }, 401);
+  if (!crypto.subtle.timingSafeEqual(a, b)) return { fallo: json({ error: 'La clave no es correcta.', campo: 'clave' }, 401) };
+  return { d };
+}
+
+const mismo = (a, b) => a.toLowerCase() === b.toLowerCase();
+const cadena = (x, max) => (typeof x === 'string' ? x.trim().slice(0, max) : '');
+
+export class Notas extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS notas (id TEXT PRIMARY KEY, piso TEXT NOT NULL, autor TEXT NOT NULL, t TEXT NOT NULL, d INTEGER NOT NULL)');
+  }
+  ver() { return this.sql.exec('SELECT id, piso, autor, t, d FROM notas ORDER BY d, id').toArray(); }
+  crear(notas) {
+    if (this.sql.exec('SELECT COUNT(*) AS n FROM notas').one().n + notas.length > 2000) return false;
+    for (const n of notas) this.sql.exec('INSERT OR IGNORE INTO notas (id, piso, autor, t, d) VALUES (?, ?, ?, ?, ?)', n.id, n.piso, n.autor, n.t, n.d);
+    return true;
+  }
+  // Cada persona cambia solo sus notas
+  suya(id, autor) { const [n] = this.sql.exec('SELECT autor FROM notas WHERE id = ?', id).toArray(); return !n || mismo(n.autor, autor); }
+  editar(id, autor, t) { if (!this.suya(id, autor)) return false; this.sql.exec('UPDATE notas SET t = ? WHERE id = ?', t, id); return true; }
+  borrar(id, autor) { if (!this.suya(id, autor)) return false; this.sql.exec('DELETE FROM notas WHERE id = ?', id); return true; }
+}
+
+async function notas(req, env) {
+  const { d, fallo } = await entrar(req, env, env.LIMITE_NOTAS, 250000);
+  if (fallo) return fallo;
+  const bd = env.NOTAS.get(env.NOTAS.idFromName('pisos')), mal = m => json({ error: m }, 400);
+  if (d.op !== 'ver') {
+    const autor = cadena(d.nombre, 30), id = cadena(d.id, 40), t = cadena(d.t, 2000);
+    if (!autor) return json({ error: 'Escribe tu nombre.', campo: 'nombre' }, 400);
+    if (d.op === 'crear') {
+      const L = (Array.isArray(d.notas) ? d.notas : []).slice(0, 100).map(n => ({
+        id: cadena(n?.id, 40), piso: cadena(n?.piso, 100), autor, t: cadena(n?.t, 2000), d: Math.min(Number.isFinite(n?.d) ? Math.trunc(n.d) : Date.now(), Date.now()),
+      }));
+      if (!L.length || L.some(n => !/^[\w-]{8,40}$/.test(n.id) || !n.piso || !n.t)) return mal('La nota está vacía o no es válida.');
+      if (!(await bd.crear(L))) return mal('Hay demasiadas notas. Borra alguna.');
+    } else if (d.op === 'editar') {
+      if (!id || !t) return mal('La nota está vacía.');
+      if (!(await bd.editar(id, autor, t))) return json({ error: 'Solo puedes editar tus notas.' }, 403);
+    } else if (d.op === 'borrar') {
+      if (!(await bd.borrar(id, autor))) return json({ error: 'Solo puedes borrar tus notas.' }, 403);
+    } else return mal('Petición no válida.');
+  }
+  return json({ notas: await bd.ver() });
+}
+
+async function anadir(req, env) {
+  if (!env.RUTINA_TOKEN) return json({ error: 'Esta función todavía no está activada.' }, 503);
+  const { d, fallo } = await entrar(req, env, env.LIMITE, 40000);
+  if (fallo) return fallo;
   const url = limpiar(d.enlace);
   if (!url) return json({ error: 'Ese enlace no es válido. Copia la dirección completa del anuncio.', campo: 'enlace' }, 400);
   const texto = String(d.texto ?? '').slice(0, 20000);
@@ -58,6 +113,7 @@ export default {
   async fetch(req, env) {
     const { pathname } = new URL(req.url);
     if (pathname === '/api/anadir' && req.method === 'POST') return anadir(req, env);
+    if (pathname === '/api/notas' && req.method === 'POST') return notas(req, env);
     if (pathname.startsWith('/api/')) return json({ error: 'No existe.' }, 404);
     return env.ASSETS.fetch(req);
   },
