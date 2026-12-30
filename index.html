@@ -44,7 +44,7 @@ h2{font-size:20px;line-height:1.25;margin:10px 0 2px}
 dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin:14px 0}
 dt{font-size:13px;color:var(--soft)}dd{margin:0;overflow-wrap:anywhere}
 .d{margin:0 0 14px}.d b{color:var(--hot)}
-.a{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto}.a .b{grid-column:1/-1}
+.a{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto}.a>*{padding-inline:8px;white-space:nowrap}.a .b{grid-column:1/-1}.a .b:has(+.visto){grid-column:auto}.visto{display:flex;align-items:center;justify-content:center;gap:7px}.visto svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--aw);stroke-width:1.700;stroke-linecap:round;stroke-linejoin:round}button.visto[aria-pressed=true]{background:none;border-color:var(--aw);color:var(--hot);font-weight:600}
 dialog{width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:1.5px solid var(--line);border-radius:22px;padding:22px;background:var(--card);color:var(--ink)}dialog::backdrop{background:#1c1536a6}
 dialog h2{font:600 26px/1.1 Fredoka,ui-rounded,system-ui,sans-serif;margin:0}dialog label{max-width:none;margin:12px 0}dialog p{margin:8px 0}
 .nota{margin:0 0 16px}.nota h3{font:600 17px/1.2 Fredoka,ui-rounded,system-ui,sans-serif;margin:0 0 8px}.nota textarea{display:block;resize:none;overflow:hidden}
@@ -102,11 +102,11 @@ footer p{max-width:62ch;margin:0 auto}.bon{font-size:24px;color:var(--ink);paddi
 const $=i=>document.getElementById(i);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-const F=[['encaja','Encajan'],['favorito','Favoritos'],['duda','Con dudas'],['nuevo','Nuevos'],['manual','Añadidos'],['contactado','Contactados'],['descartado','Descartados'],['caido','Ya no están']];
-let f='encaja',P=[],M=get('marcas',{}),V=get('favoritos',{}),E=get('enviados',[]),N=get('notas',{}),msg='Cargando anuncios…';
+const F=[['encaja','Encajan'],['favorito','Favoritos'],['duda','Con dudas'],['nuevo','Nuevos'],['manual','Añadidos'],['visto','Vistos'],['contactado','Contactados'],['descartado','Descartados'],['caido','Ya no están']];
+let f='encaja',P=[],M=get('marcas',{}),V=get('favoritos',{}),O=get('vistos',{}),E=get('enviados',[]),N=get('notas',{}),msg='Cargando anuncios…';
 $('ord').value=get('ord','orden');$('max').value=get('max','9999');
 const recent=p=>Date.now()-new Date((p.visto_primero||'')+'T00:00')<2*864e5;
-const inF=(p,k)=>{const m=M[p.id],gone=p.estado==='caido';if(k==='favorito')return p.id in V;if(k==='manual')return !!p.manual;if(k==='caido')return gone;if(gone)return false;if(k==='contactado'||k==='descartado')return m===k;if(m==='descartado')return false;return k==='nuevo'?recent(p):p.nivel===k};
+const inF=(p,k)=>{const m=M[p.id],gone=p.estado==='caido';if(k==='favorito')return p.id in V;if(k==='manual')return !!p.manual;if(k==='visto')return p.id in O;if(k==='caido')return gone;if(gone)return false;if(k==='contactado'||k==='descartado')return m===k;if(m==='descartado')return false;return k==='nuevo'?recent(p)&&!(p.id in O):p.nivel===k};
 const cheap=p=>p.total==null||p.total<=+$('max').value;
 const val={orden:p=>p.orden??99,total:p=>p.total??9999,min:p=>+(/\d+/.exec(p.trayecto||'')||[999])[0]};
 const dia=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?s.split('-').reverse().join('/'):'—';
@@ -164,20 +164,22 @@ function draw(){
  const W=f==='manual'?E:[];
  $('list').replaceChildren(...W.map(e=>{const a=el('article','esp'),lento=Date.now()-e.creado>30*6e4,t=el('div','top');t.append(el('b','',lento?'Está tardando':'Buscando los datos…'));a.append(t,el('p','m',new URL(e.url).hostname.replace(/^www\./,'')+(lento?' · Puede haber fallado: quítalo y vuelve a añadirlo.':' · Suele tardar unos minutos.')));
   const s=el('div','a'),l=el('a','b','Ver anuncio'),q=el('button','','Quitar');l.href=e.url;l.target='_blank';l.rel='noopener noreferrer';q.onclick=()=>{E=E.filter(x=>x!==e);put('enviados',E);draw();$('f-manual').focus()};s.append(l,q);a.append(s);return a}),...L.map(p=>{
-  const a=el('article'),t=el('div','top');t.append(el('b','',p.total!=null?p.total+' €':'—'));if(p.estado==='caido')t.append(el('span','t x','Ya no está'));else if(recent(p))t.append(el('span','t','Nuevo'));
+  const a=el('article'),t=el('div','top');t.append(el('b','',p.total!=null?p.total+' €':'—'));if(p.estado==='caido')t.append(el('span','t x','Ya no está'));else if(recent(p)&&!(p.id in O))t.append(el('span','t','Nuevo'));
   const h=el('button','fav');h.id='v-'+p.id;h.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500C5 15.500 2.500 12 2.500 8.300 2.500 5.300 4.800 3.500 7.300 3.500c2 0 3.700 1.100 4.700 3 1-1.900 2.700-3 4.700-3 2.500 0 4.800 1.800 4.800 4.800 0 3.700-2.500 7.200-9.500 12.200z"/></svg>';h.setAttribute('aria-label','Favorito: '+(p.titulo||'Anuncio'));h.setAttribute('aria-pressed',p.id in V);
   h.onclick=()=>{if(p.id in V)delete V[p.id];else V[p.id]=p;put('favoritos',V);draw();const n=$('v-'+p.id)||$('f-favorito');n.focus({preventScroll:true})};t.append(h);
   a.append(t,el('div','m',p.gastos||'al mes'),el('h2','',p.titulo||'Anuncio'),el('div','m',[p.zona,p.fuente].filter(Boolean).join(' · ')));
   const d=el('dl');[['Trayecto estimado',p.trayecto],['Libre',p.disponible],['Personas',p.personas],['Lavadora',p.lavadora],['Cama',p.cama],['Salón',p.salon],['Contrato',p.contrato],['Fianza y entrada',p.fianza]].forEach(([k,x])=>{if(x){const g=el('div');g.append(el('dt','',k),el('dd','',x));d.append(g)}});a.append(d);
   if(p.notas){const n=el('p','d');n.append(el('b','','A comprobar: '),p.notas);a.append(n)}
-  a.append(el('p','m','Visto activo: '+dia(p.visto_ultimo)));
+  a.append(el('p','m','Anuncio activo el '+dia(p.visto_ultimo)));
   a.append(notas(p));
   const s=el('div','a');
   if(/^https:\/\//.test(p.url||'')){const l=el('a','b','Ver anuncio');l.href=p.url;l.target='_blank';l.rel='noopener noreferrer';s.append(l)}
+  const o=el('button','visto','Visto');o.id='o-'+p.id;o.setAttribute('aria-pressed',p.id in O);o.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(p.id in O?'M4.500 12.500l5 5L19.500 7':'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z')+'"/></svg>');
+  o.onclick=()=>{if(p.id in O)delete O[p.id];else O[p.id]=Date.now();put('vistos',O);draw();($('o-'+p.id)||$('f-'+f)).focus({preventScroll:true})};s.append(o);
   [['contactado','Contactado'],['descartado','Descartar']].forEach(([k,n])=>{const b=el('button','',n);b.setAttribute('aria-pressed',M[p.id]===k);b.onclick=()=>{if(M[p.id]===k)delete M[p.id];else M[p.id]=k;put('marcas',M);draw()};s.append(b)});
   a.append(s);return a}));
  document.querySelectorAll('.nota textarea').forEach(t=>{if(t.value)alto(t)});
- $('msg').textContent=msg||(L.length||W.length?'':f==='manual'?'Aquí saldrán los pisos que añadas tú. Pulsa «Añadir un piso» y pega el enlace.':f==='favorito'&&!Object.keys(V).length?'Aún no has guardado ninguno. Toca el corazón de un piso y lo tendrás aquí.':'No hay anuncios en este apartado.');
+ $('msg').textContent=msg||(L.length||W.length?'':f==='manual'?'Aquí saldrán los pisos que añadas tú. Pulsa «Añadir un piso» y pega el enlace.':f==='visto'?'Aquí saldrán los pisos que marques como vistos.':f==='favorito'&&!Object.keys(V).length?'Aún no has guardado ninguno. Toca el corazón de un piso y lo tendrás aquí.':'No hay anuncios en este apartado.');
 }
 for(const i of['ord','max'])$(i).onchange=()=>{put(i,$(i).value);draw()};
 // Los anuncios salen de la rama que actualiza la tarea; si falla, de la copia publicada con la web.
