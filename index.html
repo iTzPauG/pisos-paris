@@ -44,7 +44,12 @@ h2{font-size:20px;line-height:1.25;margin:10px 0 2px}
 dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin:14px 0}
 dt{font-size:13px;color:var(--soft)}dd{margin:0;overflow-wrap:anywhere}
 .d{margin:0 0 14px}.d b{color:var(--hot)}
-.a{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto}.a>*{padding-inline:8px;white-space:nowrap}.a .b{grid-column:1/-1}.a .b:has(+.visto){grid-column:auto}.visto{display:flex;align-items:center;justify-content:center;gap:7px}.visto svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--aw);stroke-width:1.700;stroke-linecap:round;stroke-linejoin:round}button.visto[aria-pressed=true]{background:none;border-color:var(--aw);color:var(--hot);font-weight:600}
+.a{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto}.a>*{padding-inline:8px;white-space:nowrap}.a .b{grid-column:1/-1}.a .b:has(+.visto){grid-column:auto}.marca{display:flex;align-items:center;justify-content:center;gap:7px}.marca svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--aw);stroke-width:1.700;stroke-linecap:round;stroke-linejoin:round}
+button.marca[aria-pressed=true]{background:color-mix(in srgb,var(--aw) 20%,var(--card));border-color:var(--aw);color:var(--ink);font-weight:600}.marca[aria-pressed=true] svg{stroke:var(--hot);stroke-width:2.600}.descartado{border-style:dashed}
+.pop{animation:pop .38s ease-out}.pop path{stroke-dasharray:1;animation:traza .4s .08s ease-out backwards}.sale{animation:sale .26s ease-in forwards}.cae{animation:cae .52s ease-in forwards;transform-origin:15% 0}
+@keyframes pop{0%{transform:scale(.92)}55%{transform:scale(1.06)}}@keyframes traza{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes sale{to{opacity:0;transform:scale(.96)}}
+@keyframes cae{0%{transform:none}18%{transform:rotate(-2deg)}36%{transform:rotate(3deg)}55%{transform:rotate(5deg) translateY(6px);opacity:1}100%{transform:rotate(12deg) translateY(140px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.pop,.pop path,.sale,.cae{animation:none}}
 dialog{width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:1.5px solid var(--line);border-radius:22px;padding:22px;background:var(--card);color:var(--ink)}dialog::backdrop{background:#1c1536a6}
 dialog h2{font:600 26px/1.1 Fredoka,ui-rounded,system-ui,sans-serif;margin:0}dialog label{max-width:none;margin:12px 0}dialog p{margin:8px 0}
 .nota{margin:0 0 16px}.nota h3{font:600 17px/1.2 Fredoka,ui-rounded,system-ui,sans-serif;margin:0 0 8px}.nota textarea{display:block;resize:none;overflow:hidden}
@@ -158,6 +163,8 @@ function notas(p){
  t.onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))g.click()};
  box.append(t,z);return box}
 const pinta=()=>{tarde=!!document.activeElement?.closest?.('.nota');if(!tarde)draw()};
+const quieto=matchMedia('(prefers-reduced-motion:reduce)');
+const DIB={visto:'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',visto2:'M4.500 12.500l5 5L19.500 7',contactado:'M20.500 4L3.500 10.500l6.500 3 3 6.500L20.500 4zM10 13.500L20.500 4',contactado2:'M4.500 12.500l5 5L19.500 7',descartado:'M6 6l12 12M18 6L6 18',descartado2:'M4 9h10a5.500 5.500 0 0 1 0 11H8M8 5L4 9l4 4'};
 function draw(){
  $('nav').replaceChildren(...F.map(([k,n])=>{const b=el('button','',n+' ('+(P.filter(p=>inF(p,k)&&cheap(p)).length+(k==='manual'?E.length:0))+')');b.id='f-'+k;b.setAttribute('aria-pressed',k===f);b.onclick=()=>{const x=$('nav').scrollLeft;f=k;draw();$('nav').scrollLeft=x;$('f-'+k).focus()};return b}));
  const v=val[$('ord').value]||val.orden,L=P.filter(p=>inF(p,f)&&cheap(p)).sort((a,b)=>v(a)-v(b)||val.orden(a)-val.orden(b));
@@ -174,9 +181,12 @@ function draw(){
   a.append(notas(p));
   const s=el('div','a');
   if(/^https:\/\//.test(p.url||'')){const l=el('a','b','Ver anuncio');l.href=p.url;l.target='_blank';l.rel='noopener noreferrer';s.append(l)}
-  const o=el('button','visto','Visto');o.id='o-'+p.id;o.setAttribute('aria-pressed',p.id in O);o.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(p.id in O?'M4.500 12.500l5 5L19.500 7':'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z')+'"/></svg>');
-  o.onclick=()=>{if(p.id in O)delete O[p.id];else O[p.id]=Date.now();put('vistos',O);draw();($('o-'+p.id)||$('f-'+f)).focus({preventScroll:true})};s.append(o);
-  [['contactado','Contactado'],['descartado','Descartar']].forEach(([k,n])=>{const b=el('button','',n);b.setAttribute('aria-pressed',M[p.id]===k);b.onclick=()=>{if(M[p.id]===k)delete M[p.id];else M[p.id]=k;put('marcas',M);draw()};s.append(b)});
+  const marca=(k,n,on,fn)=>{const b=el('button','marca '+k,n);b.id=k+'-'+p.id;if(k!=='descartado')b.setAttribute('aria-pressed',on);b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="'+DIB[on?k+'2':k]+'"/></svg>');
+   b.onclick=()=>{fn();const queda=inF(p,f)&&cheap(p),fin=()=>{draw();const x=$(k+'-'+p.id);(x||$('f-'+f)).focus({preventScroll:true});if(x&&!on)x.classList.add('pop')};
+    if(queda||quieto.matches)return fin();a.inert=true;a.classList.add(k==='descartado'&&!on?'cae':'sale');setTimeout(fin,k==='descartado'&&!on?520:260)};s.append(b)};
+  marca('visto','Visto',p.id in O,()=>{if(p.id in O)delete O[p.id];else O[p.id]=Date.now();put('vistos',O)});
+  const pon=k=>()=>{if(M[p.id]===k)delete M[p.id];else M[p.id]=k;put('marcas',M)},ds=M[p.id]==='descartado';
+  marca('contactado','Contactado',M[p.id]==='contactado',pon('contactado'));marca('descartado',ds?'Recuperar':'Descartar',ds,pon('descartado'));
   a.append(s);return a}));
  document.querySelectorAll('.nota textarea').forEach(t=>{if(t.value)alto(t)});
  $('msg').textContent=msg||(L.length||W.length?'':f==='manual'?'Aquí saldrán los pisos que añadas tú. Pulsa «Añadir un piso» y pega el enlace.':f==='visto'?'Aquí saldrán los pisos que marques como vistos.':f==='favorito'&&!Object.keys(V).length?'Aún no has guardado ninguno. Toca el corazón de un piso y lo tendrás aquí.':'No hay anuncios en este apartado.');
