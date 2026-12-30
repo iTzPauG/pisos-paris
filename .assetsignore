@@ -6,3 +6,7 @@
 README.md
 wrangler.jsonc
 .gitignore
+worker.js
+.dev.vars
+.dev.vars*
+node_modules
