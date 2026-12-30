@@ -69,7 +69,9 @@ function draw(){
  $('msg').textContent=msg||(L.length?'':'No hay anuncios en este apartado.');
 }
 for(const i of['ord','max'])$(i).onchange=()=>{put(i,$(i).value);draw()};
-async function load(){try{const r=await fetch('data.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();P=d.pisos||[];msg='';$('run').textContent='Última revisión: '+(d.fecha||'—')+'. '+(d.resumen||'')}catch{if(!P.length)msg='No se han podido cargar los anuncios. Comprueba la conexión y vuelve a abrir la página.'}draw()}
+// Los anuncios salen de la rama que actualiza la tarea; si falla, de la copia publicada con la web.
+async function datos(){for(const u of ['https://raw.githubusercontent.com/iTzPauG/pisos-paris/claude/datos/data.json','data.json'])try{const r=await fetch(u+'?'+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)continue;const d=await r.json();const p=(d.pisos||[]).filter(x=>x.id&&/^https:\/\//.test(x.url));if(p.length)return{...d,pisos:p}}catch{}throw 0}
+async function load(){try{const d=await datos();P=d.pisos;msg='';$('run').textContent='Última revisión: '+(d.fecha||'—')+'. '+(d.resumen||'')}catch{if(!P.length)msg='No se han podido cargar los anuncios. Comprueba la conexión y vuelve a abrir la página.'}draw()}
 draw();load();document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }
 </script></body></html>
