@@ -107,11 +107,11 @@ footer p{max-width:62ch;margin:0 auto}.bon{font-size:24px;color:var(--ink);paddi
 const $=i=>document.getElementById(i);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-const F=[['encaja','Encajan'],['favorito','Favoritos'],['duda','Con dudas'],['nuevo','Nuevos'],['manual','Añadidos'],['visto','Vistos'],['contactado','Contactados'],['descartado','Descartados']];
+const F=[['encaja','Encajan'],['nuevo','Nuevos'],['favorito','Favoritos'],['duda','Con dudas'],['visto','Vistos'],['manual','Añadidos'],['contactado','Contactados'],['descartado','Descartados']];
 let f='encaja',P=[],M=get('marcas',{}),V=get('favoritos',{}),O=get('vistos',{}),E=get('enviados',[]),N=get('notas',{}),msg='Cargando anuncios…';
 $('ord').value=get('ord','orden');$('max').value=get('max','9999');
 const recent=p=>Date.now()-new Date((p.visto_primero||'')+'T00:00')<2*864e5;
-const inF=(p,k)=>{const m=M[p.id],gone=p.estado==='caido';if(k==='favorito')return p.id in V;if(k==='manual')return !!p.manual;if(k==='visto')return p.id in O;if(k==='contactado')return m===k;if(gone)return false;if(k==='descartado')return m===k;if(m==='descartado')return false;return k==='nuevo'?recent(p)&&!(p.id in O):p.nivel===k};
+const inF=(p,k)=>{const m=M[p.id],gone=p.estado==='caido';if(k==='descartado'||m==='descartado')return k===m;if(k==='favorito')return p.id in V;if(k==='manual')return !!p.manual;if(k==='visto')return p.id in O;if(k==='contactado')return m===k;if(gone)return false;return k==='nuevo'?recent(p)&&!(p.id in O):p.nivel===k};
 const cheap=p=>p.total==null||p.total<=+$('max').value;
 const val={orden:p=>p.orden??99,total:p=>p.total??9999,min:p=>+(/\d+/.exec(p.trayecto||'')||[999])[0]};
 const dia=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?s.split('-').reverse().join('/'):'—';
