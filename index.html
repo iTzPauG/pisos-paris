@@ -45,8 +45,8 @@ dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margi
 dt{font-size:13px;color:var(--soft)}dd{margin:0;overflow-wrap:anywhere}
 .d{margin:0 0 14px}.d b{color:var(--hot)}
 .a{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto}.a>*{padding-inline:8px;white-space:nowrap}.a .b{grid-column:1/-1}.a .b:has(+.visto){grid-column:auto}.marca{display:flex;align-items:center;justify-content:center;gap:7px}.marca svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--aw);stroke-width:1.700;stroke-linecap:round;stroke-linejoin:round}
-button.marca[aria-pressed=true]{background:color-mix(in srgb,var(--aw) 20%,var(--card));border-color:var(--aw);color:var(--ink);font-weight:600}.marca[aria-pressed=true] svg{stroke:var(--hot);stroke-width:2.600}.descartado{border-style:dashed}
-.pop{animation:pop .38s ease-out}.pop path{stroke-dasharray:1;animation:traza .4s .08s ease-out backwards}.sale{animation:sale .26s ease-in forwards}.cae{animation:cae .52s ease-in forwards;transform-origin:15% 0}
+button.marca[aria-pressed=true]{background:color-mix(in srgb,var(--aw) 20%,var(--card));border-color:var(--aw);color:var(--ink);font-weight:600}.marca[aria-pressed=true] svg{stroke:var(--hot);stroke-width:2.600}.descartado{border-style:dashed}@media(max-width:374px){.marca{gap:4px;font-size:15px}.marca svg{width:16px;height:16px}}
+.pop{animation:pop .38s ease-out}.pop path{stroke-dasharray:1;animation:traza .4s .08s ease-out backwards}.sale{animation:sale .26s ease-in forwards}.cae{position:relative;z-index:1;animation:cae .52s ease-in forwards;transform-origin:15% 0}
 @keyframes pop{0%{transform:scale(.92)}55%{transform:scale(1.06)}}@keyframes traza{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes sale{to{opacity:0;transform:scale(.96)}}
 @keyframes cae{0%{transform:none}18%{transform:rotate(-2deg)}36%{transform:rotate(3deg)}55%{transform:rotate(5deg) translateY(6px);opacity:1}100%{transform:rotate(12deg) translateY(140px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.pop,.pop path,.sale,.cae{animation:none}}
