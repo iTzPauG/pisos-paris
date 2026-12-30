@@ -50,6 +50,7 @@ dialog h2{font:600 26px/1.1 Fredoka,ui-rounded,system-ui,sans-serif;margin:0}dia
 input,textarea{font:inherit;width:100%;min-height:44px;padding:9px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}textarea{resize:vertical}
 #aviso{background:var(--bg);border-radius:14px;padding:10px 14px}#err{color:var(--hot);font-weight:600}#err:empty{display:none}#mas{flex:1 1 100%;max-width:536px}@media(min-width:700px){#mas{order:1;flex:none;margin-left:auto}}button:disabled{opacity:.6;cursor:default}
 .esp{border-style:dashed}.esp .top b{font-size:24px;white-space:normal}
+[hidden]{display:none!important}
 #msg{padding:16px 0;color:var(--soft)}
 footer{color:var(--soft);font-size:14px;padding-block:20px max(40px,env(safe-area-inset-bottom));text-align:center}
 footer p{max-width:62ch;margin:0 auto}.bon{font-size:24px;color:var(--ink);padding:6px 0 8px}
@@ -82,7 +83,7 @@ footer p{max-width:62ch;margin:0 auto}.bon{font-size:24px;color:var(--ink);paddi
 <label>Enlace del anuncio<input id="enlace" type="url" inputmode="url" autocomplete="off" required placeholder="https://…"></label>
 <p id="aviso" hidden>Esta web no deja leer sus anuncios automáticamente. Copia también el texto del anuncio y pégalo aquí debajo.</p>
 <label>Texto del anuncio (opcional)<textarea id="texto" rows="4" maxlength="20000"></textarea></label>
-<label>Clave<input id="clave" type="password" autocomplete="current-password" required></label>
+<label id="lclave">Clave<input id="clave" type="password" autocomplete="current-password" required></label>
 <p id="err" role="alert"></p>
 <div class="a"><button class="b" id="ok">Añadir</button><button type="button" id="no">Cancelar</button></div></form></dialog>
 <footer class="w"><svg class="nap" viewBox="0 0 250 90" aria-hidden="true" focusable="false"><ellipse cx="86" cy="80" rx="78" ry="7" class="shade"/><path class="cat" d="M40 78C30 50 62 32 98 34c40 3 58 28 44 44z"/><path class="tail" d="M134 70q-34 14-70 4"/><path class="cat face" d="M22 44l-2-18 14 9q9-2 17 0l14-9-1 19c4 19-6 30-22 30S17 63 22 44z"/><path class="ear" d="M25 40l0-8 7 5zM60 40l0-8-7 5z"/><path class="mouth" d="M30 54q4 4 8 0M48 54q4 4 8 0M39 61q2 3 4 0 2 3 4 0"/><circle cx="29" cy="61" r="3.500" class="blush"/><circle cx="57" cy="61" r="3.500" class="blush"/><g class="zz"><path d="M96 12h8l-8 9h8M114 0h6l-6 7h6"/></g><path class="cr" d="M172 78c-9-6-5-34 18-42s46 8 48 30c1 11-7 14-12 8-4-10-10-15-19-15-10 0-15 7-18 14-3 8-11 9-17 5z"/><path class="crl" d="M184 41q6 10 1 34M200 35q4 10 1 24M216 39q0 10-5 20M230 51q-6 6-11 14"/></svg><p class="bon">Bonne chance!</p><p>Los trayectos son estimaciones: compruébalos en un mapa antes de visitar. No pagues nada antes de ver el piso y firmar el contrato. Tus favoritos y lo que marcas como contactado o descartado se guardan solo en este dispositivo.</p></footer>
@@ -123,7 +124,10 @@ for(const i of['ord','max'])$(i).onchange=()=>{put(i,$(i).value);draw()};
 async function datos(){for(const u of ['https://raw.githubusercontent.com/iTzPauG/pisos-paris/claude/datos/data.json','data.json'])try{const r=await fetch(u+'?'+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)continue;const d=await r.json();const p=(d.pisos||[]).filter(x=>x.id&&/^https:\/\//.test(x.url));if(p.length)return{...d,pisos:p}}catch{}throw 0}
 async function load(){try{const d=await datos();P=d.pisos;E=E.filter(e=>!P.some(p=>p.enlace===e.url&&!(e.antes&&e.antes===p.visto_ultimo+p.notas)));put('enviados',E);for(const p of P)if(p.id in V)V[p.id]=p;put('favoritos',V);P=P.concat(Object.values(V).filter(v=>!P.some(p=>p.id===v.id)).map(v=>({...v,estado:'caido'})));msg='';$('run').textContent='Última revisión: '+(d.fecha||'—')+'. '+(d.resumen||'')}catch{if(!P.length)msg='No se han podido cargar los anuncios. Comprueba la conexión y vuelve a abrir la página.'}draw()}
 const lim=/(^|\.)(lacartedescolocs|leboncoin|seloger|pap|fusac)\.(fr|com)$/;
-$('mas').onclick=()=>{$('err').textContent='';$('clave').value=get('clave','');$('dlg').showModal();$('enlace').focus()};
+// enlace personal: …/#clave=XXXX guarda la clave en este dispositivo (lo que va tras # no se envía al servidor)
+const deEnlace=()=>{const m=location.hash.match(/^#clave=(.+)$/);if(!m)return;let c=m[1];try{c=decodeURIComponent(c)}catch{}put('clave',c);history.replaceState(null,'',location.pathname+location.search)};
+deEnlace();addEventListener('hashchange',deEnlace);
+$('mas').onclick=()=>{$('err').textContent='';$('clave').value=get('clave','');$('lclave').hidden=!!get('clave','');$('dlg').showModal();$('enlace').focus()};
 $('no').onclick=()=>$('dlg').close();
 $('enlace').oninput=()=>{let h='';try{h=new URL($('enlace').value.trim()).hostname}catch{}$('aviso').hidden=!lim.test(h)};
 $('form').onsubmit=async ev=>{ev.preventDefault();const err=(m,c)=>{$('err').textContent=m;if(c)$(c).focus()};err('');
@@ -131,7 +135,7 @@ $('form').onsubmit=async ev=>{ev.preventDefault();const err=(m,c)=>{$('err').tex
  if(!enlace)return err('Pega el enlace del anuncio.','enlace');if(!clave)return err('Escribe la clave.','clave');
  $('ok').disabled=true;$('ok').textContent='Enviando…';
  try{const r=await fetch('/api/anadir',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({enlace,texto:$('texto').value,clave})}),d=await r.json();
-  if(!r.ok){if(d.campo==='clave')put('clave','');return err(d.error||'No se ha podido añadir.',d.campo)}
+  if(!r.ok){if(d.campo==='clave'){put('clave','');$('lclave').hidden=false}return err(d.error||'No se ha podido añadir.',d.campo)}
   put('clave',clave);const ya=P.find(p=>p.enlace===d.url);E=[{url:d.url,creado:Date.now(),antes:ya&&ya.visto_ultimo+ya.notas},...E.filter(e=>e.url!==d.url)];put('enviados',E);
   $('enlace').value=$('texto').value='';$('aviso').hidden=true;$('dlg').close();f='manual';draw();$('f-manual').focus();$('f-manual').scrollIntoView({block:'nearest',inline:'center'})
  }catch{err('No hay conexión. Prueba otra vez.')}finally{$('ok').disabled=false;$('ok').textContent='Añadir'}};
