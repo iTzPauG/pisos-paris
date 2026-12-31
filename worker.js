@@ -1,5 +1,5 @@
 // /api/anadir: recibe un enlace y activa la rutina que añade el piso.
-// /api/notas: notas compartidas. Solo se leen y se escriben con la clave.
+// /api/notas: notas y marcas (favorito, visto, contactado, descartado) compartidas. Solo se leen y se escriben con la clave.
 import { DurableObject } from 'cloudflare:workers';
 
 const MAX_DIA = 15;
@@ -35,17 +35,45 @@ async function entrar(req, env, limite, max) {
 const mismo = (a, b) => a.toLowerCase() === b.toLowerCase();
 const cadena = (x, max) => (typeof x === 'string' ? x.trim().slice(0, max) : '');
 
+const TIPOS = ['favorito', 'visto', 'contactado', 'descartado'];
+const OPUESTA = { contactado: 'descartado', descartado: 'contactado' };
+// Una marca válida, o null. Los favoritos guardan una copia del piso por si el anuncio desaparece.
+function marca(m) {
+  const piso = cadena(m?.piso, 100), tipo = m?.tipo;
+  if (!piso || !TIPOS.includes(tipo)) return null;
+  const p = m.datos, datos = tipo === 'favorito' && p && typeof p === 'object' && p.id === piso && /^https:\/\//.test(p.url) ? JSON.stringify(p) : null;
+  return { piso, tipo, datos: datos && datos.length <= 6000 ? datos : null };
+}
+
 export class Notas extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS notas (id TEXT PRIMARY KEY, piso TEXT NOT NULL, autor TEXT NOT NULL, t TEXT NOT NULL, d INTEGER NOT NULL)');
+    // activa = 0 recuerda que alguien quitó la marca, para que una copia antigua no la recupere
+    this.sql.exec('CREATE TABLE IF NOT EXISTS marcas (piso TEXT NOT NULL, tipo TEXT NOT NULL, activa INTEGER NOT NULL, autor TEXT NOT NULL, d INTEGER NOT NULL, datos TEXT, PRIMARY KEY (piso, tipo))');
   }
   ver() { return this.sql.exec('SELECT id, piso, autor, t, d FROM notas ORDER BY d, id').toArray(); }
   crear(notas) {
     if (this.sql.exec('SELECT COUNT(*) AS n FROM notas').one().n + notas.length > 2000) return false;
     for (const n of notas) this.sql.exec('INSERT OR IGNORE INTO notas (id, piso, autor, t, d) VALUES (?, ?, ?, ?, ?)', n.id, n.piso, n.autor, n.t, n.d);
     return true;
+  }
+  marcas() { return this.sql.exec('SELECT piso, tipo, autor, d, datos FROM marcas WHERE activa = 1 ORDER BY d, piso, tipo').toArray(); }
+  // Las marcas son comunes: cualquiera de los dos las pone y las quita
+  marcar({ piso, tipo, datos }, activa, autor) {
+    if (this.sql.exec('SELECT COUNT(*) AS n FROM marcas').one().n >= 5000) return false;
+    const pon = (t, a) => this.sql.exec('INSERT INTO marcas VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (piso, tipo) DO UPDATE SET activa = excluded.activa, autor = excluded.autor, d = excluded.d, datos = excluded.datos', piso, t, a, autor, Date.now(), a ? datos : null);
+    pon(tipo, activa ? 1 : 0);
+    if (activa && OPUESTA[tipo]) pon(OPUESTA[tipo], 0);
+    return true;
+  }
+  // Marcas que un dispositivo tenía guardadas antes de compartirlas: no pisan lo que ya haya
+  base(L, autor) {
+    for (const m of L) {
+      const toca = OPUESTA[m.tipo] ? this.sql.exec('SELECT 1 FROM marcas WHERE piso = ? AND tipo IN (?, ?)', m.piso, m.tipo, OPUESTA[m.tipo]).toArray().length : 0;
+      if (!toca) this.sql.exec('INSERT OR IGNORE INTO marcas VALUES (?, ?, 1, ?, ?, ?)', m.piso, m.tipo, autor, Date.now(), m.datos);
+    }
   }
   // Cada persona cambia solo sus notas
   suya(id, autor) { const [n] = this.sql.exec('SELECT autor FROM notas WHERE id = ?', id).toArray(); return !n || mismo(n.autor, autor); }
@@ -71,9 +99,21 @@ async function notas(req, env) {
       if (!(await bd.editar(id, autor, t))) return json({ error: 'Solo puedes editar tus notas.' }, 403);
     } else if (d.op === 'borrar') {
       if (!(await bd.borrar(id, autor))) return json({ error: 'Solo puedes borrar tus notas.' }, 403);
+    } else if (d.op === 'marcar') {
+      const m = marca(d.marca);
+      if (!m) return mal('Petición no válida.');
+      if (!(await bd.marcar(m, !!d.activa, autor))) return mal('Hay demasiadas marcas.');
+    } else if (d.op === 'base') {
+      // Solo cuentan las marcas antiguas de quien figura en la entrada «base» de PENDIENTES
+      const nombres = (await env.PENDIENTES.get('base') || '').split(',').filter(Boolean);
+      if (nombres.some(n => autor.toLowerCase().includes(n))) {
+        const L = (Array.isArray(d.marcas) ? d.marcas : []).slice(0, 1000).map(marca).filter(Boolean);
+        await bd.base(L, autor);
+        await env.PENDIENTES.put('base_hecha', JSON.stringify({ marcas: L.length, fecha: new Date().toISOString() }));
+      }
     } else return mal('Petición no válida.');
   }
-  return json({ notas: await bd.ver() });
+  return json({ notas: await bd.ver(), marcas: await bd.marcas() });
 }
 
 async function anadir(req, env) {

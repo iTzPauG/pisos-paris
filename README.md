@@ -12,6 +12,8 @@ Necesita dos secretos en Cloudflare, que nunca se guardan en el repositorio:
     npx wrangler secret put RUTINA_TOKEN
     npx wrangler secret put CLAVE
 
-## Notas compartidas
+## Notas y marcas compartidas
 
 `/api/notas` guarda las notas en un Durable Object (`Notas`, con SQLite). Solo se leen y se escriben con la clave, y cada persona edita y borra las suyas. No se guardan en este repositorio. El enlace personal puede llevar también el nombre: `/#clave=...&nombre=...`.
+
+Los favoritos y las marcas (visto, contactado, descartado) son una sola lista común: cualquiera que tenga la clave las pone y las quita. Al entrar por primera vez, un dispositivo solo aporta sus marcas antiguas si el nombre contiene alguno de los textos de la entrada `base` de `PENDIENTES` (separados por comas, en minúsculas); si no, adopta la lista común y guarda una copia de las suyas en `marcas_previas` del navegador.
