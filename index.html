@@ -25,7 +25,7 @@ label{font-size:14px;color:var(--soft);display:grid;gap:4px;flex:1 1 150px;max-w
 button,select,.b{font:inherit;min-height:44px;padding:6px 16px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:22px;cursor:pointer}
 button[aria-pressed=true],.b{background:var(--sign);border-color:var(--sign);color:var(--on)}
 .b{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-weight:600}
-#une{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;border:1.5px dashed var(--aw);border-radius:22px;padding:12px 16px;margin-bottom:20px}#une[hidden],#toast[hidden]{display:none}#une p{margin:0;flex:1 1 220px}#toast{position:fixed;inset:auto 16px max(16px,env(safe-area-inset-bottom));margin:auto;width:fit-content;max-width:440px;padding:12px 18px;border-radius:18px;background:var(--ink);color:var(--bg);z-index:9}
+#toast[hidden]{display:none}#toast{position:fixed;inset:auto 16px max(16px,env(safe-area-inset-bottom));margin:auto;width:fit-content;max-width:440px;padding:12px 18px;border-radius:18px;background:var(--ink);color:var(--bg);z-index:9}
 #precio{flex:1 1 260px;max-width:380px;display:grid;gap:4px;font-size:14px;color:var(--soft)}#precio[hidden]{display:none}#precio label{display:block;max-width:none}#precio b{color:var(--ink)}#precio div{display:flex;align-items:center;gap:10px;min-height:44px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #max{--t:26px;-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:44px;margin:0;padding:0;border:0;border-radius:22px;background:none;cursor:pointer;--f:linear-gradient(90deg,var(--aw) calc(var(--t)/2 + (100% - var(--t))*var(--p,1)),var(--line) 0)}
 #max::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--f)}#max::-moz-range-track{height:8px;border-radius:4px;background:var(--f)}
@@ -91,7 +91,6 @@ footer p{max-width:62ch;margin:0 auto}.bon{font-size:24px;color:var(--ink);paddi
 <main class="w"><nav id="nav" aria-label="Apartados"></nav>
 <div class="tools"><button type="button" class="b" id="mas">+ Añadir un piso</button><label>Ordenar por<select id="ord"><option value="orden">Mejor encaje</option><option value="total">Precio más bajo</option><option value="min">Trayecto más corto</option></select></label>
 <div id="precio"><label for="max">Precio: <b id="hasta">todos</b></label><div><span id="pmin"></span><input type="range" id="max" min="0" max="1" value="1" step="1"><span id="pmax"></span></div></div></div>
-<div id="une" hidden><p>Lo que marcas aquí solo se guarda en este dispositivo.</p><button type="button" class="b" id="unir">Compartir marcas</button></div>
 <div id="list"></div><p id="msg" role="status">Cargando anuncios…</p></main>
 <dialog id="dlg" aria-labelledby="dt"><form id="form" novalidate><h2 id="dt">Añadir un piso</h2>
 <p class="m">Pega el enlace del anuncio. En unos minutos aparecerá en «Añadidos» con todos sus datos.</p>
@@ -142,7 +141,8 @@ function adopta(L){const v0=V,f0=firma();V={};O={};M={};Q={};
 const dice=t=>{const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(dice.t);dice.t=setTimeout(()=>{e.hidden=true},6000)};
 // Pone o quita una marca. Devuelve false si antes hay que identificarse
 function cambia(p,tipo,on){
- if(get('comun',0)&&!com()){pedir(()=>draw());return false}
+ // sin identificar se pregunta una vez; si se cancela («solo»), las marcas se quedan en este dispositivo
+ if(!com()&&(get('comun',0)||!get('solo',0))){pedir(()=>draw());return false}
  const antes=JSON.stringify([V,O,M,Q]),k=tipo+' '+p.id;
  if(tipo==='favorito'){if(on)V[p.id]=p;else delete V[p.id]}else if(tipo==='visto'){if(on)O[p.id]=Date.now();else delete O[p.id]}
  else{delete Q['contactado '+p.id];delete Q['descartado '+p.id];if(on)M[p.id]=tipo;else delete M[p.id]}
@@ -162,13 +162,17 @@ async function api(o){const n=o.op==='marcar'||o.op==='base'?++sec:sec;let r,d;t
  if(d.marcas&&n===sec&&(o.op==='base'||get('comun',0)))o.nuevo=adopta(d.marcas)}
 // Trae las notas y sube las antiguas de este dispositivo
 let trayendo=false;
-async function traer(){if(!get('clave','')||trayendo)return;trayendo=true;const antes=JSON.stringify([S,N,firma()]);
+let dicho=false;
+async function traer(){
+ // con la clave guardada pero sin nombre, se pregunta el nombre al abrir y ya se comparte todo solo
+ if(get('clave','')&&!yo&&!dicho&&!document.querySelector('dialog[open]')){dicho=true;pedir(()=>draw())}
+ if(!get('clave','')||trayendo)return;trayendo=true;const antes=JSON.stringify([S,N,firma()]);
  try{if(com()&&!get('comun',0)){const L=[...Object.keys(V).map(k=>({piso:k,tipo:'favorito',datos:V[k]})),...Object.keys(O).map(k=>({piso:k,tipo:'visto'})),...Object.entries(M).map(([k,t])=>({piso:k,tipo:t}))],copia={V,O,M};
    await api({op:'base',marcas:L});put('marcas_previas',copia);put('comun',1)}
   const L=Object.entries(N).flatMap(([piso,l])=>l.map(x=>({...x,piso}))).slice(0,100);
   if(L.length&&yo){await api({op:'crear',notas:L});const ya=new Set(L.map(x=>x.id));for(const k in N){N[k]=N[k].filter(x=>!ya.has(x.id));if(!N[k].length)delete N[k]}put('notas',N)}else await api({op:'ver'})
  }catch{}trayendo=false;if(antes!==JSON.stringify([S,N,firma()])||!get('clave',''))pinta()}
-const pedir=(fn,forzar)=>{if(!forzar&&yo&&get('clave',''))return fn();sigue=fn;$('qerr').textContent='';$('qnombre').value=yo;$('qclave').value='';$('lqclave').hidden=!!get('clave','');$('quien').showModal();$('qnombre').focus()};
+const pedir=(fn,forzar)=>{if(!forzar&&yo&&get('clave',''))return fn();sigue=fn;$('qerr').textContent='';$('qnombre').value=yo;$('qclave').value='';$('lqclave').hidden=!!get('clave','');$('qt').textContent=get('clave','')?'¿Cómo te llamas?':'Compartir notas y marcas';$('quien').showModal();$('qnombre').focus()};
 function notas(p){
  const box=el('div','nota'),de=' ('+(p.titulo||'Anuncio')+')',L=S.filter(x=>x.piso===p.id),A=N[p.id]||[],con=!!get('clave','');
  const re=s=>{const v=box.isConnected?box:document.getElementById('n-'+p.id);if(!v)return;const n=notas(p);v.replaceWith(n);n.querySelectorAll('textarea').forEach(alto);if(s)n.querySelector(s)?.focus({preventScroll:true})};
@@ -202,7 +206,6 @@ const pinta=()=>{tarde=!!document.activeElement?.closest?.('.nota');if(!tarde)dr
 const quieto=matchMedia('(prefers-reduced-motion:reduce)');
 const DIB={visto:'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',visto2:'M4.500 12.500l5 5L19.500 7',contactado:'M20.500 4L3.500 10.500l6.500 3 3 6.500L20.500 4zM10 13.500L20.500 4',contactado2:'M4.500 12.500l5 5L19.500 7',descartado:'M6 6l12 12M18 6L6 18',descartado2:'M4 9h10a5.500 5.500 0 0 1 0 11H8M8 5L4 9l4 4'};
 function draw(){
- $('une').hidden=com();
  barra();
  $('nav').replaceChildren(...F.map(([k,n])=>{const b=el('button','',n+' ('+(P.filter(p=>inF(p,k)&&cheap(p)).length+(k==='manual'?E.length:0))+')');b.id='f-'+k;b.setAttribute('aria-pressed',k===f);b.onclick=()=>{const x=$('nav').scrollLeft;f=k;draw();$('nav').scrollLeft=x;$('f-'+k).focus()};return b}));
  const v=val[$('ord').value]||val.orden,L=P.filter(p=>inF(p,f)&&cheap(p)).sort((a,b)=>v(a)-v(b)||val.orden(a)-val.orden(b));
@@ -239,8 +242,8 @@ const lim=/(^|\.)(lacartedescolocs|leboncoin|seloger|pap|fusac)\.(fr|com)$/;
 // enlace personal: …/#clave=XXXX guarda la clave en este dispositivo (lo que va tras # no se envía al servidor)
 const deEnlace=()=>{const m=location.hash.match(/^#clave=(.+?)(?:&nombre=(.+))?$/);if(!m)return;const dec=x=>{try{return decodeURIComponent(x)}catch{return x}};put('clave',dec(m[1]));if(m[2]){yo=dec(m[2]).trim().slice(0,30);put('nombre',yo)}history.replaceState(null,'',location.pathname+location.search);draw();traer()};
 deEnlace();addEventListener('hashchange',deEnlace);
-$('unir').onclick=()=>pedir(()=>draw());
-$('qno').onclick=()=>$('quien').close();
+const solo=()=>{if(!com())put('solo',1)};$('quien').addEventListener('close',solo);
+$('qno').onclick=()=>{solo();$('quien').close()};
 $('qform').onsubmit=async ev=>{ev.preventDefault();const err=(m,c)=>{$('qerr').textContent=m;if(c)$(c).focus()},n=$('qnombre').value.trim(),c=get('clave','')||$('qclave').value;err('');
  if(!n)return err('Escribe tu nombre.','qnombre');if(!c)return err('Escribe la clave.','qclave');$('qok').disabled=true;
  try{await api({op:'ver',clave:c});put('clave',c);yo=n;put('nombre',yo);$('quien').close();const fn=sigue;sigue=null;await traer();fn?.()}
